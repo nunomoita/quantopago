@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#18181b" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>QuantoPago — MVP v0.9.2</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 920px; margin: 1.5rem auto 5.5rem; padding: 0 1rem; background: #f7f7f8; color: #18181b; }
+    .card { background: #fff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+    h1, h2, h3 { margin-top: 0; }
+    .muted { color: #71717a; font-size: 0.9rem; }
+    .hint { color: #52525b; font-size: 0.78rem; margin-top: 0.2rem; display: block; line-height: 1.3; }
+    .nota-prod { background: #fefce8; border: 1px solid #fef08a; color: #713f12; font-size: 0.82rem; padding: 0.45rem 0.6rem; border-radius: 8px; margin-top: 0.4rem; display: none; }
+    .preview-box { background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.85rem; margin-top: 0.75rem; display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    label { display: block; font-size: 0.85rem; margin-top: 0.6rem; color: #3f3f46; }
+    input, select, button { width: 100%; box-sizing: border-box; padding: 0.55rem 0.65rem; margin-top: 0.25rem; border-radius: 8px; border: 1px solid #d4d4d8; font-size: 0.95rem; }
+    input:disabled, select:disabled { background: #f4f4f5; color: #71717a; }
+    button { background: #18181b; color: #fff; border: none; font-weight: 600; cursor: pointer; margin-top: 0.9rem; }
+    button:hover { background: #27272a; }
+    button.sec { background: #f4f4f5; color: #18181b; border: 1px solid #d4d4d8; }
+    button.sec:hover { background: #e4e4e7; }
+    button.mini { width: auto; margin: 0; padding: 0.25rem 0.55rem; font-size: 0.82rem; }
+    .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.6rem; }
+    .row3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+    .kpi { border: 1px solid #e4e4e7; border-radius: 10px; padding: 0.7rem 0.85rem; background: #fafafa; }
+    .kpi .lbl { font-size: 0.78rem; color: #71717a; }
+    .kpi .val { font-size: 1.15rem; font-weight: 700; margin-top: 0.2rem; }
+    .kpi .sub { font-size: 0.78rem; color: #52525b; margin-top: 0.25rem; }
+    .header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
+    .header-row h2 { margin-bottom: 0; }
+    .filtro-inline { display: flex; align-items: center; gap: 0.5rem; }
+    .filtro-inline select { width: auto; margin-top: 0; min-width: 165px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.5rem 0.35rem; border-bottom: 1px solid #e4e4e7; vertical-align: top; }
+    .badge { font-size: 0.78rem; padding: 0.12rem 0.45rem; border-radius: 6px; background: #f4f4f5; display: inline-block; }
+    .obs-linha { font-size: 0.78rem; color: #52525b; margin-top: 0.15rem; font-style: italic; }
+    .ok { border-color: #bbf7d0; background: #f0fdf4; }
+    .erro { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+    .check { width: auto; margin: 0; }
+    .inline-check { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.6rem; font-size: 0.88rem; color: #3f3f46; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e4e4e7; display: grid; grid-template-columns: repeat(4, 1fr); z-index: 20; }
+    .nav-btn { margin: 0; border-radius: 0; background: transparent; color: #52525b; padding: 0.75rem 0.25rem; font-size: 0.85rem; border-top: 2px solid transparent; }
+    .nav-btn.active { color: #18181b; border-top-color: #18181b; background: #fafafa; }
+    details.card summary { cursor: pointer; font-weight: 700; list-style: none; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(24,24,27,0.55); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 40; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 12px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 1.25rem; border: 1px solid #e4e4e7; }
+    .acoes { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .hidden-field { display: none; }
+  </style>
+</head>
+<body>
+  <div class="header-row">
+    <h1>QuantoPago</h1>
+    <span class="muted">v0.9.2</span>
+  </div>
+  <div id="estado" class="card">A ligar ao Supabase…</div>
+
+  <!-- ABA 1: LISTA -->
+  <section id="tab-lista" class="tab-panel active">
+    <form id="form-lista" class="card">
+      <h2>Adicionar à Lista da Semana</h2>
+      <div class="row3">
+        <label>Produto
+          <select id="lista-produto" required></select>
+        </label>
+        <label>Casa
+          <select id="lista-casa" required></select>
+        </label>
+        <label id="lbl-lista-qtd">Quantidade
+          <input id="lista-qtd" type="number" step="0.001" min="0.001" value="1" required />
+          <span class="hint" id="hint-lista-qtd"></span>
+        </label>
+      </div>
+      <button type="submit">Adicionar à lista</button>
+    </form>
+
+    <div class="card">
+      <div class="header-row">
+        <h2>Lista da Semana</h2>
+        <div class="filtro-inline">
+          <span class="muted">Casa:</span>
+          <select id="filtro-lista-casa"><option value="todas">Todas as Casas</option></select>
+        </div>
+      </div>
+      <div id="lista-resumo" class="muted" style="margin-bottom: 0.5rem;"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Feito</th><th>Artigo</th><th>Casa</th><th>Qtd</th><th></th></tr></thead>
+          <tbody id="tabela-lista"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 2: REGISTAR -->
+  <section id="tab-registar" class="tab-panel">
+    <form id="form-compra" class="card">
+      <h2>Registar Compra</h2>
+      <div class="row2">
+        <label>Produto
+          <select id="compra-produto" required></select>
+        </label>
+        <label>Loja
+          <select id="compra-loja" required></select>
+        </label>
+      </div>
+      <div id="compra-prod-nota" class="nota-prod"></div>
+      <div class="row2">
+        <label>Casa
+          <select id="compra-casa" required></select>
+        </label>
+        <label>Data
+          <input id="compra-data" type="date" required />
+        </label>
+      </div>
+      <div class="row2">
+        <label id="lbl-compra-preco">Preço registado (€)
+          <input id="compra-preco" type="number" step="0.0001" min="0.0001" placeholder="ex.: 1.49" required />
+          <span class="hint" id="hint-compra-preco"></span>
+        </label>
+        <label id="lbl-compra-qtd">Quantidade
+          <input id="compra-qtd" type="number" step="0.001" min="0.001" value="1" required />
+          <span class="hint" id="hint-compra-qtd"></span>
+        </label>
+      </div>
+      <div class="row2">
+        <label id="lbl-compra-peso">Peso ou volume
+          <input id="compra-peso" type="number" step="0.001" min="0.001" placeholder="ex.: 0.400" required />
+          <span class="hint" id="hint-compra-peso"></span>
+        </label>
+        <label id="lbl-compra-escorrido">Peso escorrido (opcional)
+          <input id="compra-escorrido" type="number" step="0.001" min="0.001" placeholder="ex.: 0.240" />
+          <span class="hint">Conservas/frascos: substitui o peso bruto no €/kg.</span>
+        </label>
+      </div>
+      <div class="row2">
+        <label>Tipo desconto
+          <select id="compra-tipo-desc">
+            <option value="Nenhum">Nenhum</option>
+            <option value="Folheto / Promoção">Folheto / Promoção</option>
+            <option value="Proximidade Validade">Proximidade Validade</option>
+            <option value="Cupão / Outro">Cupão / Outro</option>
+          </select>
+        </label>
+        <label id="lbl-compra-cartao">Desconto cartão (€)
+          <input id="compra-cartao" type="number" step="0.0001" min="0" value="0" />
+          <span class="hint" id="hint-compra-cartao">Valor total abatido no talão/cartão.</span>
+        </label>
+      </div>
+      <label>Observações desta compra (opcional)
+        <input id="compra-obs" type="text" placeholder="ex.: etiqueta amarela; pack 8+2" />
+      </label>
+      <button type="submit">Guardar compra</button>
+    </form>
+
+    <details class="card">
+      <summary>Novo Produto e Nova Loja</summary>
+      <div class="row2" style="margin-top: 0.75rem;">
+        <form id="form-produto">
+          <h3>Novo Produto</h3>
+          <div class="row2">
+            <label>Nome <input id="prod-nome" type="text" required /></label>
+            <label>Marca <input id="prod-marca" type="text" /></label>
+          </div>
+          <div class="row2">
+            <label>Categoria <input id="prod-cat" type="text" placeholder="ex.: Fruta, Talho, Padaria" /></label>
+            <label>Modo de medição
+              <select id="prod-modo">
+                <option value="embalagem">Embalagem / pack</option>
+                <option value="unidade_avulsa">Unidade avulsa</option>
+                <option value="balanca_direta">Balança / granel</option>
+              </select>
+            </label>
+          </div>
+          <div class="row2">
+            <label>Unidade base
+              <select id="prod-unidade">
+                <option value="kg">kg</option>
+                <option value="L">L</option>
+                <option value="un">un</option>
+                <option value="dose">dose</option>
+              </select>
+            </label>
+            <label>IVA (%)
+              <select id="prod-iva">
+                <option value="6" selected>6%</option>
+                <option value="13">13%</option>
+                <option value="23">23%</option>
+              </select>
+            </label>
+          </div>
+          <label>Observações
+            <input id="prod-obs" type="text" />
+            <span class="hint" id="hint-prod-obs"></span>
+          </label>
+          <button type="submit">Criar produto</button>
+        </form>
+
+        <form id="form-loja">
+          <h3>Nova Loja</h3>
+          <label>Cadeia <input id="loja-cadeia" type="text" required /></label>
+          <label>Localização <input id="loja-loc" type="text" required /></label>
+          <label class="inline-check">
+            <input id="loja-iva" class="check" type="checkbox" checked />
+            <span id="txt-loja-iva">Preços já incluem IVA</span>
+          </label>
+          <span class="hint" id="hint-loja-iva"></span>
+          <button type="submit">Criar loja</button>
+        </form>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>Gerir / Editar Artigos</summary>
+      <div class="table-wrap" style="margin-top: 0.75rem;">
+        <table>
+          <thead><tr><th>Artigo</th><th>Modo</th><th>Un.</th><th>IVA</th><th></th></tr></thead>
+          <tbody id="tabela-produtos"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- ABA 3: COMPARAR -->
+  <section id="tab-comparar" class="tab-panel">
+    <div class="card">
+      <h2>Comparador de Preços por Artigo</h2>
+      <div class="row2">
+        <label>Artigo <select id="comp-produto"></select></label>
+        <label class="inline-check" style="margin-top: 1.6rem;">
+          <input id="comp-ignorar-validade" class="check" type="checkbox" checked />
+          Ignorar "Proximidade Validade" no mínimo/média
+        </label>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="lbl">Último preço real</div><div id="kpi-ultimo" class="val">—</div><div id="kpi-ultimo-meta" class="sub"></div></div>
+        <div class="kpi"><div class="lbl">Mínimo histórico</div><div id="kpi-minimo" class="val">—</div><div id="kpi-minimo-meta" class="sub"></div></div>
+        <div class="kpi"><div class="lbl">Média geral</div><div id="kpi-media" class="val">—</div><div id="kpi-media-meta" class="sub"></div></div>
+      </div>
+      <div id="comp-lojas" class="muted" style="margin-top: 0.75rem;"></div>
+	  <div class="table-wrap" style="margin-top: 1rem;">
+        <div id="comp-historico-resumo" class="muted" style="margin-bottom: 0.4rem;"></div>
+        <table>
+          <thead>
+            <tr><th>Data</th><th>Loja</th><th>Casa</th><th>Pago (€)</th><th>Unit. real</th><th></th></tr>
+          </thead>
+          <tbody id="tabela-comp-historico"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 4: HISTÓRICO & ACERTO -->
+  <section id="tab-historico" class="tab-panel">
+    <div class="card">
+      <h2>Acerto por Casa</h2>
+      <div id="resumo-casas" class="muted">Sem compras ainda.</div>
+    </div>
+    <div class="card">
+      <div class="header-row">
+        <h2>Histórico de Compras</h2>
+        <div class="filtro-inline">
+          <span class="muted">Casa:</span>
+          <select id="filtro-casa"><option value="todas">Todas as Casas</option></select>
+        </div>
+      </div>
+      <div id="historico-resumo" class="muted" style="margin-bottom: 0.5rem;"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data</th><th>Artigo</th><th>Loja</th><th>Casa</th><th>Pago (€)</th><th>Unit. real</th><th></th></tr></thead>
+          <tbody id="tabela-compras"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL EDITAR COMPRA -->
+  <div id="modal-compra" class="modal-backdrop">
+    <form id="form-edit-compra" class="modal">
+      <h3>Editar Compra</h3>
+      <input id="edit-compra-id" type="hidden" />
+      <div class="row2">
+        <label>Produto <select id="edit-compra-produto" required></select></label>
+        <label>Loja <select id="edit-compra-loja" required></select></label>
+      </div>
+      <div class="row2">
+        <label>Casa <select id="edit-compra-casa" required></select></label>
+        <label>Data <input id="edit-compra-data" type="date" required /></label>
+      </div>
+      <div class="row2">
+        <label id="lbl-edit-preco">Preço registado (€)
+          <input id="edit-compra-preco" type="number" step="0.0001" min="0.0001" required />
+          <span class="hint" id="hint-edit-preco"></span>
+        </label>
+        <label id="lbl-edit-qtd">Quantidade
+          <input id="edit-compra-qtd" type="number" step="0.001" min="0.001" required />
+          <span class="hint" id="hint-edit-qtd"></span>
+        </label>
+      </div>
+      <div class="row2">
+        <label id="lbl-edit-peso">Peso / volume
+          <input id="edit-compra-peso" type="number" step="0.001" min="0" />
+          <span class="hint" id="hint-edit-peso"></span>
+        </label>
+        <label id="lbl-edit-escorrido">Peso escorrido (opcional)
+          <input id="edit-compra-escorrido" type="number" step="0.001" min="0.001" />
+        </label>
+      </div>
+      <div class="row2">
+        <label>Tipo desconto
+          <select id="edit-compra-tipo-desc">
+            <option value="Nenhum">Nenhum</option>
+            <option value="Folheto / Promoção">Folheto / Promoção</option>
+            <option value="Proximidade Validade">Proximidade Validade</option>
+            <option value="Cupão / Outro">Cupão / Outro</option>
+          </select>
+        </label>
+        <label id="lbl-edit-cartao">Desconto cartão (€)
+          <input id="edit-compra-cartao" type="number" step="0.0001" min="0" />
+        </label>
+      </div>
+      <label>Observações <input id="edit-compra-obs" type="text" /></label>
+      <div class="preview-box">
+        <span id="preview-edit-total">Total: —</span>
+        <span id="preview-edit-unit">Unitário real: —</span>
+      </div>
+      <div class="row2">
+        <button type="button" class="sec" id="fechar-modal-compra">Cancelar</button>
+        <button type="submit">Guardar alterações</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL EDITAR PRODUTO -->
+  <div id="modal-produto" class="modal-backdrop">
+    <form id="form-edit-produto" class="modal">
+      <h3>Editar Artigo</h3>
+      <input id="edit-prod-id" type="hidden" />
+      <div class="row2">
+        <label>Nome <input id="edit-prod-nome" type="text" required /></label>
+        <label>Marca <input id="edit-prod-marca" type="text" /></label>
+      </div>
+      <div class="row2">
+        <label>Categoria <input id="edit-prod-cat" type="text" /></label>
+        <label>Modo de medição
+          <select id="edit-prod-modo">
+            <option value="embalagem">Embalagem / pack</option>
+            <option value="unidade_avulsa">Unidade avulsa</option>
+            <option value="balanca_direta">Balança / granel</option>
+          </select>
+        </label>
+      </div>
+      <div class="row2">
+        <label>Unidade base
+          <select id="edit-prod-unidade">
+            <option value="kg">kg</option>
+            <option value="L">L</option>
+            <option value="un">un</option>
+            <option value="dose">dose</option>
+          </select>
+        </label>
+        <label>IVA (%)
+          <select id="edit-prod-iva">
+            <option value="6">6%</option>
+            <option value="13">13%</option>
+            <option value="23">23%</option>
+          </select>
+        </label>
+      </div>
+      <label>Observações
+        <input id="edit-prod-obs" type="text" />
+        <span class="hint" id="hint-edit-prod-obs"></span>
+      </label>
+      <div class="row2">
+        <button type="button" class="sec" id="fechar-modal-produto">Cancelar</button>
+        <button type="submit">Guardar alterações</button>
+      </div>
+    </form>
+  </div>
+
+  <nav class="nav-bar">
+    <button type="button" class="nav-btn active" data-tab="tab-lista">Lista</button>
+    <button type="button" class="nav-btn" data-tab="tab-registar">Registar</button>
+    <button type="button" class="nav-btn" data-tab="tab-comparar">Comparar</button>
+    <button type="button" class="nav-btn" data-tab="tab-historico">Histórico</button>
+  </nav>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://lelupwccrmxfgnyscbae.supabase.co';
+	const SUPABASE_KEY = 'sb_publishable_3dF12pWexyvyHQnJRYZ2kw_5y0q7hSe';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    const estadoEl = document.getElementById('estado');
+    document.getElementById('compra-data').valueAsDate = new Date();
+
+    let cache = { casas: [], lojas: [], produtos: [], lista: [], compras: [] };
+
+    const MODO_LABEL = {
+      embalagem: 'Embalagem',
+      unidade_avulsa: 'Unidade',
+      balanca_direta: 'Balança',
+    };
+
+    function setEstado(msg, tipo = 'ok') {
+      estadoEl.className = `card ${tipo}`;
+      estadoEl.textContent = msg;
+    }
+
+    function setLabelText(labelId, text) {
+      const lbl = document.getElementById(labelId);
+      if (lbl?.firstChild) lbl.firstChild.textContent = text + ' ';
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const alvo = btn.dataset.tab;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === alvo));
+      });
+    });
+
+    function preencherSelect(id, itens, labelFn, valorAtual) {
+      const el = document.getElementById(id);
+      el.innerHTML = itens.map(i => `<option value="${i.id}">${labelFn(i)}</option>`).join('');
+      if (valorAtual && itens.some(i => String(i.id) === String(valorAtual))) {
+        el.value = valorAtual;
+      }
+    }
+
+    function normalizarUnidade(unidadeBase) {
+      const u = (unidadeBase || '').toLowerCase().trim();
+      if (u === 'un' || u === 'unidade' || u === 'unidades') return 'un';
+      if (u === 'kg') return 'kg';
+      if (u === 'l') return 'L';
+      return unidadeBase || 'un';
+    }
+
+    function obterModo(produto) {
+      if (produto?.modo_medicao) return produto.modo_medicao;
+      return normalizarUnidade(produto?.unidade_base) === 'un' ? 'unidade_avulsa' : 'embalagem';
+    }
+
+    function formatarLoja(loja) {
+      return loja ? `${loja.cadeia} (${loja.localizacao})` : 'Loja ?';
+    }
+
+    function sincronizarDesconto(tipoId, inputId, labelId) {
+      const tipo = document.getElementById(tipoId).value;
+      const input = document.getElementById(inputId);
+      const semDesconto = tipo === 'Nenhum';
+      input.disabled = semDesconto;
+      if (semDesconto) input.value = '0';
+      document.getElementById(labelId).classList.toggle('hidden-field', semDesconto);
+    }
+
+    function atualizarHintsLoja() {
+      const incluiIva = document.getElementById('loja-iva').checked;
+      document.getElementById('hint-loja-iva').textContent = incluiIva
+        ? 'Talão/etiqueta normal: o valor entra sem conversão de IVA.'
+        : 'Ex.: grossista/Recheio: o cálculo aplica automaticamente a taxa de IVA do artigo.';
+    }
+
+    function atualizarHintsProduto() {
+      const modo = document.getElementById('prod-modo').value;
+      document.getElementById('hint-prod-obs').textContent = modo === 'balanca_direta'
+        ? 'Ex.: balança direta sem tara/embalagem.'
+        : modo === 'unidade_avulsa'
+          ? 'Ex.: avulso ou pack contado em unidades.'
+          : 'Ex.: comparar pelo peso total em packs ou peso escorrido.';
+
+      const editModo = document.getElementById('edit-prod-modo').value;
+      document.getElementById('hint-edit-prod-obs').textContent = editModo === 'balanca_direta'
+        ? 'Ex.: balança direta sem tara/embalagem.'
+        : editModo === 'unidade_avulsa'
+          ? 'Ex.: avulso ou pack contado em unidades.'
+          : 'Ex.: comparar pelo peso total em packs ou peso escorrido.';
+    }
+
+    function atualizarListaHint() {
+      const prod = cache.produtos.find(p => p.id === Number(document.getElementById('lista-produto').value));
+      const modo = obterModo(prod);
+      const un = normalizarUnidade(prod?.unidade_base);
+      document.getElementById('hint-lista-qtd').textContent = modo === 'balanca_direta'
+        ? `Peso aproximado em ${un} (ex.: 0.500).`
+        : modo === 'unidade_avulsa'
+          ? 'Nº de unidades (ex.: 6 pães).'
+          : `Nº de embalagens (ex.: 1).`;
+    }
+
+    function atualizarFormularioCompra() {
+      const prod = cache.produtos.find(p => p.id === Number(document.getElementById('compra-produto').value));
+      const loja = cache.lojas.find(l => l.id === Number(document.getElementById('compra-loja').value));
+      const modo = obterModo(prod);
+      const un = normalizarUnidade(prod?.unidade_base);
+      const notaIva = loja && !loja.precos_incluem_iva ? ' (sem IVA — será convertido)' : '';
+
+      const pesoInput = document.getElementById('compra-peso');
+      const qtdInput = document.getElementById('compra-qtd');
+
+      if (modo === 'balanca_direta') {
+        pesoInput.required = true;
+        qtdInput.required = false;
+        setLabelText('lbl-compra-preco', 'Valor na balança / talão (€)');
+        document.getElementById('hint-compra-preco').textContent = `Total pago nesta pesagem (nunca o €/${un})${notaIva}.`;
+        document.getElementById('lbl-compra-qtd').classList.add('hidden-field');
+        setLabelText('lbl-compra-peso', `Peso / volume total (${un})`);
+        pesoInput.placeholder = 'ex.: 0.850';
+        document.getElementById('hint-compra-peso').textContent = `Peso exato indicado no talão em ${un}.`;
+        document.getElementById('lbl-compra-escorrido').classList.add('hidden-field');
+      } else if (modo === 'unidade_avulsa') {
+        pesoInput.required = false;
+        qtdInput.required = true;
+        document.getElementById('lbl-compra-qtd').classList.remove('hidden-field');
+        setLabelText('lbl-compra-preco', 'Preço pago (€)');
+        document.getElementById('hint-compra-preco').textContent = `Valor total das unidades/pack no talão${notaIva}.`;
+        setLabelText('lbl-compra-qtd', 'Total de unidades (un)');
+        qtdInput.placeholder = 'ex.: 6';
+        document.getElementById('hint-compra-qtd').textContent = 'Ex.: 6 pães avulso ou 6 num pack.';
+        setLabelText('lbl-compra-peso', `Peso/vol. de referência (${un}, opcional)`);
+        pesoInput.placeholder = 'opcional (não altera o €/un)';
+        document.getElementById('hint-compra-peso').textContent = 'Apenas nota; o comparador usa sempre €/un.';
+        document.getElementById('lbl-compra-escorrido').classList.add('hidden-field');
+      } else {
+        pesoInput.required = true;
+        qtdInput.required = true;
+        document.getElementById('lbl-compra-qtd').classList.remove('hidden-field');
+        setLabelText('lbl-compra-preco', 'Preço de 1 emb. (€)');
+        document.getElementById('hint-compra-preco').textContent = `Valor da embalagem/etiqueta${notaIva}.`;
+        setLabelText('lbl-compra-qtd', 'Nº embalagens');
+        qtdInput.placeholder = 'ex.: 1';
+        document.getElementById('hint-compra-qtd').textContent = 'Quantas embalagens iguais compraste.';
+        setLabelText('lbl-compra-peso', `Peso ou volume de 1 emb. (${un})`);
+        pesoInput.placeholder = un === 'L' ? 'ex.: 1.000' : 'ex.: 0.400';
+        document.getElementById('hint-compra-peso').textContent = `Em packs (ex.: 8+2), coloca o total em ${un}.`;
+        document.getElementById('lbl-compra-escorrido').classList.remove('hidden-field');
+      }
+
+      const notaEl = document.getElementById('compra-prod-nota');
+      if (prod?.observacoes?.trim()) {
+        notaEl.textContent = `Nota do artigo: ${prod.observacoes}`;
+        notaEl.style.display = 'block';
+      } else {
+        notaEl.textContent = '';
+        notaEl.style.display = 'none';
+      }
+
+      sincronizarDesconto('compra-tipo-desc', 'compra-cartao', 'lbl-compra-cartao');
+    }
+
+    function calcularMetricas(compra, produto, loja) {
+      const precoReg = Number(compra.preco_registado);
+      const qtdEmb = Number(compra.quantidade_embalagens || 1);
+      const pesoBaseRaw = compra.peso_ou_volume_embalagem;
+      const pesoEsc = compra.peso_escorrido ? Number(compra.peso_escorrido) : null;
+      const cartao = compra.tipo_desconto === 'Nenhum' ? 0 : Number(compra.valor_desconto_cartao || 0);
+      const taxa = Number(produto?.taxa_iva || 0) / 100;
+      const modo = obterModo(produto);
+      const unidadeRotulo = normalizarUnidade(produto?.unidade_base);
+
+      const precoComIva = loja?.precos_incluem_iva ? precoReg : precoReg * (1 + taxa);
+      const totalPago = (modo === 'balanca_direta' || modo === 'unidade_avulsa')
+		? precoComIva
+		: precoComIva * qtdEmb;
+      const totalLiquidoCartao = totalPago - cartao;
+
+      let divisor = 0;
+      let usaEscorrido = false;
+
+      if (unidadeRotulo === 'un' || modo === 'unidade_avulsa') {
+        divisor = qtdEmb;
+      } else if (modo === 'balanca_direta') {
+        divisor = pesoBaseRaw && Number(pesoBaseRaw) > 0 ? Number(pesoBaseRaw) : 0;
+      } else if (pesoEsc && pesoEsc > 0) {
+        divisor = pesoEsc * qtdEmb;
+        usaEscorrido = true;
+      } else if (pesoBaseRaw && Number(pesoBaseRaw) > 0) {
+        divisor = Number(pesoBaseRaw) * qtdEmb;
+      }
+
+      const unitReal = divisor > 0 ? totalLiquidoCartao / divisor : 0;
+      return { totalPago, unitReal, unidadeRotulo, usaEscorrido };
+    }
+
+    function atualizarModalCompraUI() {
+      const prod = cache.produtos.find(p => p.id === Number(document.getElementById('edit-compra-produto').value));
+      const loja = cache.lojas.find(l => l.id === Number(document.getElementById('edit-compra-loja').value));
+      const modo = obterModo(prod);
+      const un = normalizarUnidade(prod?.unidade_base);
+
+      if (modo === 'balanca_direta') {
+        setLabelText('lbl-edit-preco', 'Valor na balança / talão (€)');
+        document.getElementById('hint-edit-preco').textContent = 'Total pago nesta pesagem.';
+        document.getElementById('lbl-edit-qtd').classList.add('hidden-field');
+        setLabelText('lbl-edit-peso', `Peso / volume total (${un})`);
+        document.getElementById('hint-edit-peso').textContent = `Peso exato em ${un}.`;
+        document.getElementById('lbl-edit-escorrido').classList.add('hidden-field');
+      } else if (modo === 'unidade_avulsa') {
+        document.getElementById('lbl-edit-qtd').classList.remove('hidden-field');
+        setLabelText('lbl-edit-preco', 'Preço pago (€)');
+        document.getElementById('hint-edit-preco').textContent = 'Valor registado no talão.';
+        setLabelText('lbl-edit-qtd', 'Total de unidades (un)');
+        document.getElementById('hint-edit-qtd').textContent = 'Ex.: 6 pães ou 6 num pack.';
+        setLabelText('lbl-edit-peso', `Peso/vol. de referência (${un}, opc.)`);
+        document.getElementById('hint-edit-peso').textContent = 'Não altera o €/un no comparador.';
+        document.getElementById('lbl-edit-escorrido').classList.add('hidden-field');
+      } else {
+        document.getElementById('lbl-edit-qtd').classList.remove('hidden-field');
+        setLabelText('lbl-edit-preco', 'Preço de 1 emb. (€)');
+        document.getElementById('hint-edit-preco').textContent = 'Valor da embalagem/etiqueta.';
+        setLabelText('lbl-edit-qtd', 'Nº embalagens');
+        document.getElementById('hint-edit-qtd').textContent = 'Quantidade de embalagens.';
+        setLabelText('lbl-edit-peso', `Peso/vol. 1 emb. (${un})`);
+        document.getElementById('hint-edit-peso').textContent = `Total por embalagem em ${un}.`;
+        document.getElementById('lbl-edit-escorrido').classList.remove('hidden-field');
+      }
+
+      sincronizarDesconto('edit-compra-tipo-desc', 'edit-compra-cartao', 'lbl-edit-cartao');
+
+      const preco = Number(document.getElementById('edit-compra-preco').value || 0);
+      const qtd = modo === 'balanca_direta' ? 1 : Number(document.getElementById('edit-compra-qtd').value || 0);
+      if (!(preco > 0 && qtd > 0)) {
+        document.getElementById('preview-edit-total').textContent = 'Total: —';
+        document.getElementById('preview-edit-unit').textContent = 'Unitário real: —';
+        return;
+      }
+
+      const sim = calcularMetricas({
+        preco_registado: preco,
+        quantidade_embalagens: qtd,
+        peso_ou_volume_embalagem: document.getElementById('edit-compra-peso').value || null,
+        peso_escorrido: document.getElementById('edit-compra-escorrido').value || null,
+        tipo_desconto: document.getElementById('edit-compra-tipo-desc').value,
+        valor_desconto_cartao: document.getElementById('edit-compra-cartao').value || 0,
+      }, prod, loja);
+
+      document.getElementById('preview-edit-total').textContent = `Total: ${sim.totalPago.toFixed(2)} €`;
+      document.getElementById('preview-edit-unit').textContent = `Unitário real: ${sim.unitReal.toFixed(2)} €/${sim.unidadeRotulo}`;
+    }
+
+    function renderComparador() {
+      const prodId = Number(document.getElementById('comp-produto').value);
+      const ignorarVal = document.getElementById('comp-ignorar-validade').checked;
+      const prod = cache.produtos.find(p => p.id === prodId);
+      const mapLojas = Object.fromEntries(cache.lojas.map(l => [l.id, l]));
+
+      const comprasProd = cache.compras
+        .filter(c => c.produto_id === prodId)
+        .sort((a, b) => b.data_compra.localeCompare(a.data_compra) || b.id - a.id);
+
+      const kpiUlt = document.getElementById('kpi-ultimo');
+      const kpiUltMeta = document.getElementById('kpi-ultimo-meta');
+      const kpiMin = document.getElementById('kpi-minimo');
+      const kpiMinMeta = document.getElementById('kpi-minimo-meta');
+      const kpiMed = document.getElementById('kpi-media');
+      const kpiMedMeta = document.getElementById('kpi-media-meta');
+      const lojasDiv = document.getElementById('comp-lojas');
+
+      if (!comprasProd.length) {
+        kpiUlt.textContent = kpiMin.textContent = kpiMed.textContent = '—';
+        kpiUltMeta.textContent = kpiMinMeta.textContent = kpiMedMeta.textContent = '';
+        lojasDiv.textContent = 'Ainda não há compras registadas para este artigo.';
+        return;
+      }
+
+      const calcTodos = comprasProd.map(c => ({ c, m: calcularMetricas(c, prod, mapLojas[c.loja_id]) }));
+      const ultimo = calcTodos[0];
+      const baseCalc = ignorarVal ? calcTodos.filter(x => x.c.tipo_desconto !== 'Proximidade Validade') : calcTodos;
+      const listaParaStats = baseCalc.length ? baseCalc : calcTodos;
+      const minItem = listaParaStats.reduce((min, cur) => cur.m.unitReal < min.m.unitReal ? cur : min, listaParaStats[0]);
+      const mediaVal = listaParaStats.reduce((acc, x) => acc + x.m.unitReal, 0) / listaParaStats.length;
+
+      kpiUlt.textContent = `${ultimo.m.unitReal.toFixed(2)} €/${ultimo.m.unidadeRotulo}`;
+      kpiUltMeta.textContent = `${ultimo.c.data_compra} · ${formatarLoja(mapLojas[ultimo.c.loja_id])}`;
+      kpiMin.textContent = `${minItem.m.unitReal.toFixed(2)} €/${minItem.m.unidadeRotulo}`;
+      kpiMinMeta.textContent = `${minItem.c.data_compra} · ${formatarLoja(mapLojas[minItem.c.loja_id])}`;
+      kpiMed.textContent = `${mediaVal.toFixed(2)} €/${ultimo.m.unidadeRotulo}`;
+      kpiMedMeta.textContent = `${listaParaStats.length} compra(s) considerada(s)`;
+
+      const porLoja = {};
+      for (const item of listaParaStats) {
+        const key = formatarLoja(mapLojas[item.c.loja_id]);
+        (porLoja[key] ??= []).push(item.m.unitReal);
+      }
+      lojasDiv.innerHTML = Object.entries(porLoja)
+        .map(([nome, vals]) => `<strong>${nome}:</strong> ${(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2)} €/${ultimo.m.unidadeRotulo}`)
+        .join(' · ');
+	const corte12Meses = new Date();
+      corte12Meses.setFullYear(corte12Meses.getFullYear() - 1);
+      const limiteIso = corte12Meses.toISOString().slice(0, 10);
+
+      const ocorrencias12m = calcTodos.filter(({ c }) => c.data_compra >= limiteIso);
+      const mapCasas = Object.fromEntries(cache.casas.map(c => [c.id, c]));
+      const tbodyComp = document.getElementById('tabela-comp-historico');
+      const resumoComp = document.getElementById('comp-historico-resumo');
+
+      resumoComp.textContent = `Últimos 12 meses (desde ${limiteIso}): ${ocorrencias12m.length} registo(s)`;
+
+      tbodyComp.innerHTML = ocorrencias12m.length ? ocorrencias12m.map(({ c, m }) => {
+        const l = mapLojas[c.loja_id];
+        const casa = mapCasas[c.casa_id];
+        const foraJanelaMedia = Math.abs(m.unitReal - mediaVal) / mediaVal > 0.35;
+        const badgeDesc = c.tipo_desconto && c.tipo_desconto !== 'Nenhum'
+          ? ` <span class="badge">${c.tipo_desconto}</span>` : '';
+        const badgeAlerta = foraJanelaMedia
+          ? ` <span class="badge" style="background:#fef2f2;color:#b91c1c;">desvio</span>` : '';
+        const obsHtml = c.observacoes?.trim() ? `<div class="obs-linha">${c.observacoes}</div>` : '';
+
+        return `
+          <tr>
+            <td>${c.data_compra}</td>
+            <td>${l?.cadeia ?? '?'} <span class="muted">(${l?.localizacao ?? ''})</span></td>
+            <td><span class="badge">${casa?.nome ?? '?'}</span></td>
+            <td>${m.totalPago.toFixed(2)} €</td>
+            <td>${m.unitReal.toFixed(2)} €/${m.unidadeRotulo}${badgeDesc}${badgeAlerta}${obsHtml}</td>
+            <td><button class="mini sec" data-edit-compra="${c.id}">Editar</button></td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="6" class="muted">Sem registos nos últimos 12 meses.</td></tr>';
+	}
+
+    function renderLista() {
+      const filtro = document.getElementById('filtro-lista-casa').value;
+      const mapCasas = Object.fromEntries(cache.casas.map(c => [c.id, c]));
+      const mapProds = Object.fromEntries(cache.produtos.map(p => [p.id, p]));
+      const filtrados = filtro === 'todas' ? cache.lista : cache.lista.filter(item => String(item.casa_id) === filtro);
+
+      const pendentes = filtrados.filter(i => !i.comprado).length;
+      document.getElementById('lista-resumo').textContent = filtrados.length ? `${filtrados.length} artigo(s) · ${pendentes} por comprar` : '';
+
+      document.getElementById('tabela-lista').innerHTML = filtrados.length ? filtrados.map(item => {
+        const p = mapProds[item.produto_id];
+        const c = mapCasas[item.casa_id];
+        const un = normalizarUnidade(p?.unidade_base);
+        return `
+          <tr>
+            <td><input class="check" type="checkbox" data-id="${item.id}" ${item.comprado ? 'checked' : ''} /></td>
+            <td>${p?.nome ?? '?'}</td>
+            <td><span class="badge">${c?.nome ?? '?'}</span></td>
+            <td>
+              <input type="number" step="0.001" min="0.001" value="${item.quantidade_pretendida}" data-qtd-id="${item.id}" style="width:76px;margin:0;padding:0.25rem 0.35rem;" />
+              <span class="muted">${un}</span>
+            </td>
+            <td><button class="mini sec" data-del="${item.id}">×</button></td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="5" class="muted">Sem artigos na lista para este filtro.</td></tr>';
+    }
+
+    function renderProdutos() {
+      document.getElementById('tabela-produtos').innerHTML = cache.produtos.map(p => {
+        const modo = obterModo(p);
+        return `
+          <tr>
+            <td><strong>${p.nome}</strong>${p.marca ? ` <span class="muted">(${p.marca})</span>` : ''}${p.observacoes ? `<div class="obs-linha">${p.observacoes}</div>` : ''}</td>
+            <td><span class="badge">${MODO_LABEL[modo] ?? modo}</span></td>
+            <td>${normalizarUnidade(p.unidade_base)}</td>
+            <td>${p.taxa_iva}%</td>
+            <td><button class="mini sec" data-edit-prod="${p.id}">Editar</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderHistorico() {
+      const filtro = document.getElementById('filtro-casa').value;
+      const mapCasas = Object.fromEntries(cache.casas.map(c => [c.id, c]));
+      const mapLojas = Object.fromEntries(cache.lojas.map(l => [l.id, l]));
+      const mapProds = Object.fromEntries(cache.produtos.map(p => [p.id, p]));
+      const filtradas = filtro === 'todas' ? cache.compras : cache.compras.filter(c => String(c.casa_id) === filtro);
+
+      let totalFiltrado = 0;
+      document.getElementById('tabela-compras').innerHTML = filtradas.length ? filtradas.map(compra => {
+        const p = mapProds[compra.produto_id];
+        const l = mapLojas[compra.loja_id];
+        const c = mapCasas[compra.casa_id];
+        const m = calcularMetricas(compra, p, l);
+        totalFiltrado += m.totalPago;
+
+        const descBadge = compra.tipo_desconto && compra.tipo_desconto !== 'Nenhum' ? ` <span class="badge">${compra.tipo_desconto}</span>` : '';
+        const obsHtml = compra.observacoes && compra.observacoes.trim() ? `<div class="obs-linha">${compra.observacoes}</div>` : '';
+        const escNote = m.usaEscorrido ? ' (escorr.)' : '';
+
+        return `
+          <tr>
+            <td>${compra.data_compra}</td>
+            <td><strong>${p?.nome ?? '?'}</strong>${descBadge}${obsHtml}</td>
+            <td>${l?.cadeia ?? '?'} <span class="muted">(${l?.localizacao ?? ''})</span></td>
+            <td><span class="badge">${c?.nome ?? '?'}</span></td>
+            <td>${m.totalPago.toFixed(2)} €</td>
+            <td>${m.unitReal.toFixed(2)} €/${m.unidadeRotulo}${escNote}</td>
+            <td><div class="acoes"><button class="mini sec" data-edit-compra="${compra.id}">Editar</button></div></td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="7" class="muted">Sem compras para este filtro.</td></tr>';
+
+      document.getElementById('historico-resumo').innerHTML = filtradas.length ? `${filtradas.length} compra(s) · <strong>Total: ${totalFiltrado.toFixed(2)} €</strong>` : '';
+    }
+
+    async function carregarTudo() {
+      const selCompAtual = document.getElementById('comp-produto').value;
+      const selFiltroListaAtual = document.getElementById('filtro-lista-casa').value || 'todas';
+      const selFiltroAtual = document.getElementById('filtro-casa').value || 'todas';
+
+      const [casasRes, lojasRes, produtosRes, listaRes, comprasRes] = await Promise.all([
+        supabase.from('casas').select('*').order('nome'),
+        supabase.from('lojas').select('*').order('cadeia'),
+        supabase.from('produtos').select('*').order('nome'),
+        supabase.from('lista_semana').select('*').order('id', { ascending: false }),
+        supabase.from('registo_compras').select('*').order('data_compra', { ascending: false }),
+      ]);
+
+      const erro = casasRes.error || lojasRes.error || produtosRes.error || listaRes.error || comprasRes.error;
+      if (erro) return setEstado(`Erro: ${erro.message}`, 'erro');
+
+      cache = { casas: casasRes.data, lojas: lojasRes.data, produtos: produtosRes.data, lista: listaRes.data, compras: comprasRes.data };
+      const mapLojas = Object.fromEntries(cache.lojas.map(l => [l.id, l]));
+      const mapProds = Object.fromEntries(cache.produtos.map(p => [p.id, p]));
+
+      const rotuloProd = p => `${p.nome}${p.marca ? ` (${p.marca})` : ''}`;
+      preencherSelect('comp-produto', cache.produtos, rotuloProd, selCompAtual);
+      preencherSelect('lista-produto', cache.produtos, rotuloProd);
+      preencherSelect('compra-produto', cache.produtos, rotuloProd);
+      preencherSelect('edit-compra-produto', cache.produtos, rotuloProd);
+      preencherSelect('lista-casa', cache.casas, c => c.nome);
+      preencherSelect('compra-casa', cache.casas, c => c.nome);
+      preencherSelect('edit-compra-casa', cache.casas, c => c.nome);
+      preencherSelect('compra-loja', cache.lojas, l => `${l.cadeia} — ${l.localizacao}`);
+      preencherSelect('edit-compra-loja', cache.lojas, l => `${l.cadeia} — ${l.localizacao}`);
+
+      const opcoesFiltro = `<option value="todas">Todas as Casas</option>` + cache.casas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+      const filtroListaEl = document.getElementById('filtro-lista-casa');
+      filtroListaEl.innerHTML = opcoesFiltro;
+      if ([...filtroListaEl.options].some(o => o.value === selFiltroListaAtual)) filtroListaEl.value = selFiltroListaAtual;
+
+      const filtroEl = document.getElementById('filtro-casa');
+      filtroEl.innerHTML = opcoesFiltro;
+      if ([...filtroEl.options].some(o => o.value === selFiltroAtual)) filtroEl.value = selFiltroAtual;
+
+      atualizarListaHint();
+      atualizarFormularioCompra();
+      atualizarHintsProduto();
+      atualizarHintsLoja();
+      renderComparador();
+      renderLista();
+      renderProdutos();
+      renderHistorico();
+
+      const totaisCasa = Object.fromEntries(cache.casas.map(c => [c.id, 0]));
+      for (const compra of cache.compras) {
+        const m = calcularMetricas(compra, mapProds[compra.produto_id], mapLojas[compra.loja_id]);
+        if (totaisCasa[compra.casa_id] !== undefined) totaisCasa[compra.casa_id] += m.totalPago;
+      }
+      document.getElementById('resumo-casas').innerHTML = cache.casas
+        .map(c => `<strong>${c.nome}:</strong> ${(totaisCasa[c.id] || 0).toFixed(2)} €`)
+        .join(' &nbsp;·&nbsp; ');
+
+      setEstado('Sincronizado com o Supabase.');
+    }
+
+    document.getElementById('comp-produto').addEventListener('change', renderComparador);
+    document.getElementById('comp-ignorar-validade').addEventListener('change', renderComparador);
+    document.getElementById('filtro-lista-casa').addEventListener('change', renderLista);
+    document.getElementById('filtro-casa').addEventListener('change', renderHistorico);
+    document.getElementById('lista-produto').addEventListener('change', atualizarListaHint);
+    document.getElementById('compra-produto').addEventListener('change', atualizarFormularioCompra);
+    document.getElementById('compra-loja').addEventListener('change', atualizarFormularioCompra);
+    document.getElementById('compra-tipo-desc').addEventListener('change', atualizarFormularioCompra);
+    document.getElementById('prod-modo').addEventListener('change', atualizarHintsProduto);
+    document.getElementById('edit-prod-modo').addEventListener('change', atualizarHintsProduto);
+    document.getElementById('loja-iva').addEventListener('change', atualizarHintsLoja);
+
+    document.getElementById('form-produto').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await supabase.from('produtos').insert({
+        nome: document.getElementById('prod-nome').value.trim(),
+        marca: document.getElementById('prod-marca').value.trim() || null,
+        categoria: document.getElementById('prod-cat').value.trim() || null,
+        modo_medicao: document.getElementById('prod-modo').value,
+        unidade_base: normalizarUnidade(document.getElementById('prod-unidade').value),
+        taxa_iva: Number(document.getElementById('prod-iva').value),
+        observacoes: document.getElementById('prod-obs').value.trim() || null,
+      });
+      if (error) return setEstado(`Erro ao criar produto: ${error.message}`, 'erro');
+      e.target.reset();
+      document.getElementById('prod-iva').value = '6';
+      carregarTudo();
+    });
+
+    document.getElementById('form-loja').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await supabase.from('lojas').insert({
+        cadeia: document.getElementById('loja-cadeia').value.trim(),
+        localizacao: document.getElementById('loja-loc').value.trim(),
+        precos_incluem_iva: document.getElementById('loja-iva').checked,
+      });
+      if (error) return setEstado(`Erro ao criar loja: ${error.message}`, 'erro');
+      e.target.reset();
+      document.getElementById('loja-iva').checked = true;
+      carregarTudo();
+    });
+
+    document.getElementById('form-lista').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await supabase.from('lista_semana').insert({
+        produto_id: Number(document.getElementById('lista-produto').value),
+        casa_id: Number(document.getElementById('lista-casa').value),
+        quantidade_pretendida: Number(document.getElementById('lista-qtd').value),
+      });
+      if (error) return setEstado(`Erro ao adicionar: ${error.message}`, 'erro');
+      carregarTudo();
+    });
+
+    document.getElementById('tabela-lista').addEventListener('change', async (e) => {
+      if (e.target.matches('.check')) {
+        const { error } = await supabase.from('lista_semana').update({ comprado: e.target.checked }).eq('id', Number(e.target.dataset.id));
+        if (error) return setEstado(`Erro ao atualizar: ${error.message}`, 'erro');
+        return carregarTudo();
+      }
+      if (e.target.dataset.qtdId) {
+        const qtd = Number(e.target.value);
+        if (!(qtd > 0)) return;
+        const { error } = await supabase.from('lista_semana').update({ quantidade_pretendida: qtd }).eq('id', Number(e.target.dataset.qtdId));
+        if (error) return setEstado(`Erro ao atualizar quantidade: ${error.message}`, 'erro');
+        return carregarTudo();
+      }
+    });
+
+    document.getElementById('tabela-lista').addEventListener('click', async (e) => {
+      const id = e.target.dataset.del;
+      if (!id) return;
+      const { error } = await supabase.from('lista_semana').delete().eq('id', Number(id));
+      if (error) return setEstado(`Erro ao apagar: ${error.message}`, 'erro');
+      carregarTudo();
+    });
+
+    document.getElementById('form-compra').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const prodId = Number(document.getElementById('compra-produto').value);
+      const prod = cache.produtos.find(p => p.id === prodId);
+      const modo = obterModo(prod);
+      const pesoVal = document.getElementById('compra-peso').value;
+      const escVal = document.getElementById('compra-escorrido').value;
+      const tipoDesc = document.getElementById('compra-tipo-desc').value;
+      const qtdFinal = modo === 'balanca_direta' ? 1 : Number(document.getElementById('compra-qtd').value);
+      const pesoFinal = pesoVal ? Number(pesoVal) : (modo === 'unidade_avulsa' ? 1 : 0);
+
+      const { error } = await supabase.from('registo_compras').insert({
+        produto_id: prodId,
+        loja_id: Number(document.getElementById('compra-loja').value),
+        casa_id: Number(document.getElementById('compra-casa').value),
+        data_compra: document.getElementById('compra-data').value,
+        preco_registado: Number(document.getElementById('compra-preco').value),
+        quantidade_embalagens: qtdFinal,
+        peso_ou_volume_embalagem: pesoFinal,
+        peso_escorrido: modo === 'embalagem' && escVal ? Number(escVal) : null,
+        valor_desconto_cartao: tipoDesc === 'Nenhum' ? 0 : Number(document.getElementById('compra-cartao').value || 0),
+        tipo_desconto: tipoDesc,
+        observacoes: document.getElementById('compra-obs').value.trim() || null,
+      });
+      if (error) return setEstado(`Erro ao guardar compra: ${error.message}`, 'erro');
+      e.target.reset();
+      document.getElementById('compra-data').valueAsDate = new Date();
+      carregarTudo();
+    });
+
+    const modalCompra = document.getElementById('modal-compra');
+    document.getElementById('tabela-compras').addEventListener('click', (e) => {
+      const id = e.target.dataset.editCompra;
+      if (!id) return;
+      const c = cache.compras.find(x => String(x.id) === id);
+      if (!c) return;
+      document.getElementById('edit-compra-id').value = c.id;
+      document.getElementById('edit-compra-produto').value = c.produto_id;
+      document.getElementById('edit-compra-loja').value = c.loja_id;
+      document.getElementById('edit-compra-casa').value = c.casa_id;
+      document.getElementById('edit-compra-data').value = c.data_compra;
+      document.getElementById('edit-compra-preco').value = c.preco_registado;
+      document.getElementById('edit-compra-qtd').value = c.quantidade_embalagens;
+      document.getElementById('edit-compra-peso').value = c.peso_ou_volume_embalagem ?? '';
+      document.getElementById('edit-compra-escorrido').value = c.peso_escorrido ?? '';
+      document.getElementById('edit-compra-tipo-desc').value = c.tipo_desconto || 'Nenhum';
+      document.getElementById('edit-compra-cartao').value = c.valor_desconto_cartao ?? 0;
+      document.getElementById('edit-compra-obs').value = c.observacoes || '';
+      atualizarModalCompraUI();
+      modalCompra.classList.add('open');
+    });
+	document.getElementById('tabela-compras').addEventListener('click', (e) => {
+      const id = e.target.dataset.editCompra;
+      if (!id) return;
+      // ... código já existente que preenche e abre o modalCompra
+    });
+
+    // Cola o 3. JS aqui:
+    document.getElementById('tabela-comp-historico').addEventListener('click', (e) => {
+      const id = e.target.dataset.editCompra;
+      if (!id) return;
+      document.querySelector(`#tabela-compras [data-edit-compra="${id}"]`)?.click();
+    });
+    ['edit-compra-produto', 'edit-compra-loja', 'edit-compra-preco', 'edit-compra-qtd', 'edit-compra-peso', 'edit-compra-escorrido', 'edit-compra-tipo-desc', 'edit-compra-cartao']
+      .forEach(id => document.getElementById(id).addEventListener('input', atualizarModalCompraUI));
+
+    document.getElementById('fechar-modal-compra').addEventListener('click', () => modalCompra.classList.remove('open'));
+
+    document.getElementById('form-edit-compra').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = Number(document.getElementById('edit-compra-id').value);
+      const prodId = Number(document.getElementById('edit-compra-produto').value);
+      const prod = cache.produtos.find(p => p.id === prodId);
+      const modo = obterModo(prod);
+      const pesoVal = document.getElementById('edit-compra-peso').value;
+      const escVal = document.getElementById('edit-compra-escorrido').value;
+      const tipoDesc = document.getElementById('edit-compra-tipo-desc').value;
+      const qtdFinal = modo === 'balanca_direta' ? 1 : Number(document.getElementById('edit-compra-qtd').value);
+
+      const { error } = await supabase.from('registo_compras').update({
+        produto_id: prodId,
+        loja_id: Number(document.getElementById('edit-compra-loja').value),
+        casa_id: Number(document.getElementById('edit-compra-casa').value),
+        data_compra: document.getElementById('edit-compra-data').value,
+        preco_registado: Number(document.getElementById('edit-compra-preco').value),
+        quantidade_embalagens: qtdFinal,
+        peso_ou_volume_embalagem: pesoVal ? Number(pesoVal) : (modo === 'unidade_avulsa' ? 1 : 0),
+        peso_escorrido: modo === 'embalagem' && escVal ? Number(escVal) : null,
+        valor_desconto_cartao: tipoDesc === 'Nenhum' ? 0 : Number(document.getElementById('edit-compra-cartao').value || 0),
+        tipo_desconto: tipoDesc,
+        observacoes: document.getElementById('edit-compra-obs').value.trim() || null,
+      }).eq('id', id);
+
+      if (error) return setEstado(`Erro ao editar compra: ${error.message}`, 'erro');
+      modalCompra.classList.remove('open');
+      carregarTudo();
+    });
+
+    const modalProduto = document.getElementById('modal-produto');
+    document.getElementById('tabela-produtos').addEventListener('click', (e) => {
+      const id = e.target.dataset.editProd;
+      if (!id) return;
+      const p = cache.produtos.find(x => String(x.id) === id);
+      if (!p) return;
+      document.getElementById('edit-prod-id').value = p.id;
+      document.getElementById('edit-prod-nome').value = p.nome;
+      document.getElementById('edit-prod-marca').value = p.marca || '';
+      document.getElementById('edit-prod-cat').value = p.categoria || '';
+      document.getElementById('edit-prod-modo').value = obterModo(p);
+      document.getElementById('edit-prod-unidade').value = normalizarUnidade(p.unidade_base);
+      document.getElementById('edit-prod-iva').value = String(p.taxa_iva);
+      document.getElementById('edit-prod-obs').value = p.observacoes || '';
+      atualizarHintsProduto();
+      modalProduto.classList.add('open');
+    });
+    document.getElementById('fechar-modal-produto').addEventListener('click', () => modalProduto.classList.remove('open'));
+
+    document.getElementById('form-edit-produto').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = Number(document.getElementById('edit-prod-id').value);
+      const { error } = await supabase.from('produtos').update({
+        nome: document.getElementById('edit-prod-nome').value.trim(),
+        marca: document.getElementById('edit-prod-marca').value.trim() || null,
+        categoria: document.getElementById('edit-prod-cat').value.trim() || null,
+        modo_medicao: document.getElementById('edit-prod-modo').value,
+        unidade_base: normalizarUnidade(document.getElementById('edit-prod-unidade').value),
+        taxa_iva: Number(document.getElementById('edit-prod-iva').value),
+        observacoes: document.getElementById('edit-prod-obs').value.trim() || null,
+      }).eq('id', id);
+
+      if (error) return setEstado(`Erro ao editar artigo: ${error.message}`, 'erro');
+      modalProduto.classList.remove('open');
+      carregarTudo();
+    });
+
+    carregarTudo();
+  </script>
+</body>
+</html>
